@@ -1,4 +1,6 @@
 import json
+from pathlib import Path
+
 from models.schemas import Observation, Action
 from graders.data_grader import data_grader
 from env.base_env import BaseEnv
@@ -7,7 +9,8 @@ from env.base_env import BaseEnv
 class DataEnv(BaseEnv):
     def __init__(self):
         super().__init__()
-        with open('tasks/data_task.json') as f:
+        task_path = Path(__file__).resolve().parent.parent / "tasks" / "data_task.json"
+        with task_path.open(encoding="utf-8") as f:
             self.task_data = json.load(f)
 
         self.dirty_data = self.task_data['dirty']
@@ -64,7 +67,7 @@ class DataEnv(BaseEnv):
                 else:
                     reward_value = -0.2
 
-            except:
+            except Exception:
                 return self.current_obs, 0.0, False, {"error": "invalid action"}
 
         # =========================

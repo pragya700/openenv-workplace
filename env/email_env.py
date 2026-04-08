@@ -1,4 +1,6 @@
 import json
+from pathlib import Path
+
 from models.schemas import Observation, Action
 from graders.email_grader import email_grader
 from env.base_env import BaseEnv
@@ -7,7 +9,8 @@ from env.base_env import BaseEnv
 class EmailEnv(BaseEnv):
     def __init__(self):
         super().__init__()
-        with open('tasks/email_task.json') as f:
+        task_path = Path(__file__).resolve().parent.parent / "tasks" / "email_task.json"
+        with task_path.open(encoding="utf-8") as f:
             self.task_data = json.load(f)
 
         self.emails = self.task_data['emails']
@@ -61,6 +64,9 @@ class EmailEnv(BaseEnv):
                 reward_value = 0.1
                 reason = "classified via simple action"
 
+        elif action_str == "finish":
+            reason = "finished via simple action"
+
         else:
             # =========================
             # ORIGINAL JSON LOGIC
@@ -87,13 +93,13 @@ class EmailEnv(BaseEnv):
                         reason = "Classified successfully"
 
                 elif action_obj.action_type == "finish":
-                    pass
+                    reason = "finished"
 
                 else:
                     reward_value = -0.2
                     reason = "Invalid action"
 
-            except:
+            except Exception:
                 return self.current_obs, 0.0, False, {"error": "invalid action"}
 
         # =========================
@@ -104,7 +110,11 @@ class EmailEnv(BaseEnv):
         # =========================
         # DONE CHECK
         # =========================
-        if self.current_step >= self.max_steps:
+        if len(self.classifications) == len(self.emails):
+            self.done = True
+            score = email_grader(self.classifications, self.correct_classifications)
+            reward_value += score
+        elif self.current_step >= self.max_steps:
             self.done = True
             score = email_grader(self.classifications, self.correct_classifications)
             reward_value += score
