@@ -1,0 +1,7 @@
+{
+  "buggy": "def add(a, b):\n    return a - b",
+  "issues": [
+    {"line": 2, "description": "Should be addition (+) not subtraction (-)"}
+  ],
+  "correct": "def add(a, b):\n    return a + b"
+}

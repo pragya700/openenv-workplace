@@ -1,0 +1,12 @@
+[project]
+name = "agentic-workplace-env"
+version = "0.1.0"
+description = "OpenEnv workplace simulation"
+dependencies = [
+    "openai",
+    "pydantic"
+]
+
+[tool.openenv]
+mode = "inference"
+entry_point = "inference.py"

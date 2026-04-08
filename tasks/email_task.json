@@ -1,0 +1,7 @@
+{
+  "emails": [
+    {"id": 1, "subject": "Buy cheap viagra", "body": "Limited time offer", "category": "spam"},
+    {"id": 2, "subject": "Meeting tomorrow", "body": "Please attend the project meeting", "category": "important"},
+    {"id": 3, "subject": "Newsletter", "body": "Latest updates from our company", "category": "normal"}
+  ]
+}

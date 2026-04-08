@@ -1,0 +1,20 @@
+name: "Agentic Workplace Simulator"
+description: "A multi-task environment for AI agents to perform email triage, data cleaning, and code review"
+tasks:
+  - email_triage
+  - data_cleaning
+  - code_review
+observation_space:
+  type: object
+  properties:
+    task_type:
+      type: string
+    data:
+      type: object
+    current_step:
+      type: integer
+    max_steps:
+      type: integer
+action_space:
+  type: string
+reward_type: dense
