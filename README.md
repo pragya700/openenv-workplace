@@ -1,3 +1,11 @@
+---
+title: OpenEnv Workplace
+emoji: 🤖
+colorFrom: blue
+colorTo: green
+sdk: docker
+pinned: false
+---
 # Agentic Workplace Simulator
 
 A production-ready OpenEnv environment for AI agents to perform real-world workplace tasks.
