@@ -1,3 +1,4 @@
+import json
 from typing import Any
 
 from fastapi import Body, FastAPI
@@ -31,10 +32,74 @@ def get_env(task: str):
     return ENVS[task]
 
 
-def to_jsonable(value: Any) -> Any:
+def to_plain_dict(value: Any) -> dict[str, Any]:
     if hasattr(value, "model_dump"):
-        return value.model_dump()
-    return value
+        value = value.model_dump()
+    elif hasattr(value, "dict"):
+        value = value.dict()
+
+    if not isinstance(value, dict):
+        return {
+            "task_type": "",
+            "data": {},
+            "current_step": 0,
+            "max_steps": 0,
+        }
+
+    data = value.get("data", {})
+    if data is None:
+        data = {}
+
+    return {
+        "task_type": str(value.get("task_type", "")),
+        "data": data if isinstance(data, dict) else {"value": data},
+        "current_step": int(value.get("current_step", 0)),
+        "max_steps": int(value.get("max_steps", 0)),
+    }
+
+
+def normalize_action(task: str, action: Any, env: Any) -> dict[str, Any]:
+    if isinstance(action, dict) and set(action) == {"action"}:
+        action = action["action"]
+
+    if isinstance(action, str):
+        try:
+            parsed = json.loads(action)
+        except json.JSONDecodeError:
+            parsed = None
+
+        if isinstance(parsed, dict):
+            return parsed
+
+        action_text = action.strip().lower()
+        if task in {"data_cleaning", "data"} and action_text == "clean":
+            return {"action_type": "clean_data", "parameters": {}}
+        if task in {"code_review", "code"} and action_text in {"fix", "review", "finish"}:
+            action_type = "finish" if action_text == "finish" else "fix_code"
+            return {"action_type": action_type, "parameters": {}}
+        if task in {"email_triage", "email"} and action_text in {"spam", "important", "normal"}:
+            email_id = None
+            for email in getattr(env, "emails", []):
+                if email.get("id") not in getattr(env, "classifications", {}):
+                    email_id = email.get("id")
+                    break
+            return {
+                "action_type": "classify",
+                "parameters": {"email_id": email_id, "category": action_text},
+            }
+        if action_text == "finish":
+            return {"action_type": "finish", "parameters": {}}
+
+        return {"action_type": action_text, "parameters": {}}
+
+    if isinstance(action, dict):
+        params = action.get("parameters", {})
+        return {
+            "action_type": action.get("action_type", ""),
+            "parameters": params if isinstance(params, dict) else {},
+        }
+
+    return {"action_type": "", "parameters": {}}
 
 
 @app.get("/")
@@ -53,7 +118,7 @@ def reset(task: str):
             return {"error": f"unknown task: {task}"}
 
         observation = env.reset()
-        return to_jsonable(observation)
+        return to_plain_dict(observation)
     except Exception as exc:
         return {"error": str(exc)}
 
@@ -73,12 +138,10 @@ def step(task: str, action: Any = Body(...)):
         if env.current_obs is None:
             env.reset()
 
-        if isinstance(action, dict) and set(action) == {"action"}:
-            action = action["action"]
-
+        action = normalize_action(task, action, env)
         observation, reward, done, info = env.step(action)
         return {
-            "observation": to_jsonable(observation),
+            "observation": to_plain_dict(observation),
             "reward": float(reward),
             "done": bool(done),
             "info": info if isinstance(info, dict) else {"error": str(info)},
