@@ -114,16 +114,38 @@ def health():
 
 
 @app.post("/reset/{task}")
-def reset(task: str):
+def reset(task: str, payload: Any = Body(None)):
     try:
         env = get_env(task)
         if env is None:
-            return {"error": f"unknown task: {task}"}
+            return {
+                "observation": None,
+                "reward": 0.0,
+                "done": True,
+                "info": {"error": f"unknown task: {task}"},
+            }
 
-        observation = env.reset()
-        return observation_to_json(observation, env, task)
+        def to_jsonable(observation: Any) -> dict[str, Any]:
+            return observation_to_json(observation, env, task)
+
+        try:
+            observation = env.reset(payload) if payload is not None else env.reset()
+        except TypeError:
+            observation = env.reset()
+
+        return {
+            "observation": to_jsonable(observation),
+            "reward": 0.0,
+            "done": False,
+            "info": {},
+        }
     except Exception as exc:
-        return {"error": str(exc)}
+        return {
+            "observation": None,
+            "reward": 0.0,
+            "done": True,
+            "info": {"error": str(exc)},
+        }
 
 
 @app.post("/step/{task}")
