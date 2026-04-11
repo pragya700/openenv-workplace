@@ -1,0 +1,16 @@
+[project]
+name = "agentic-workplace-simulator"
+version = "0.1.0"
+description = "OpenEnv hackathon environment with FastAPI server"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi",
+    "openenv-core>=0.2.0",
+    "pydantic>=2.0.0,<3.0.0",
+    "python-dotenv",
+    "requests",
+    "uvicorn",
+]
+
+[project.scripts]
+server = "server.app:main"

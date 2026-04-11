@@ -1,0 +1,3 @@
+# This environment does not have uv installed, so the lockfile was added for
+# OpenEnv local-structure validation. Run `uv lock` to regenerate it when uv is
+# available.

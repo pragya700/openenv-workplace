@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+
 from models.schemas import Observation
 
 class BaseEnv(ABC):
@@ -13,7 +14,7 @@ class BaseEnv(ABC):
         pass
 
     @abstractmethod
-    def step(self, action: str) -> tuple[Observation, float, bool, dict]:
+    def step(self, action: dict) -> tuple[Observation, float, bool, dict]:
         pass
 
     def state(self) -> dict:

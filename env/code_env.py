@@ -23,37 +23,48 @@ class CodeEnv(BaseEnv):
         )
         return self.current_obs
 
-    def step(self, action: str):
+    def step(self, action: dict):
+        try:
+            if self.current_obs is None:
+                self.reset()
 
-        if self.done:
-            return self.current_obs, 0.0, True, {}
+            if self.done:
+                return self.current_obs, 0.0, True, {"error": None}
 
-        reward_value = 0.0
-        action_str = str(action).lower()
+            if not isinstance(action, dict):
+                return self.current_obs, 0.0, False, {"error": "action must be a JSON object"}
 
-        # ✅ SIMPLE STRING SUPPORT
-        if "fix" in action_str:
-            reward_value = 0.1
+            action_type = action.get("action_type")
+            action.get("parameters", {}) or {}
+            reward_value = 0.0
+            error = None
 
-        else:
-            return self.current_obs, 0.0, False, {"error": "invalid action"}
+            if action_type in {"fix_code", "review_code", "finish"}:
+                reward_value = 0.1
+                if action_type == "finish":
+                    self.done = True
+            else:
+                reward_value = -0.2
+                error = "invalid action_type"
 
-        # step update
-        self.current_step += 1
+            self.current_step += 1
 
-        # done condition
-        if self.current_step >= self.max_steps:
-            self.done = True
-            reward_value += 1.0  # final reward
+            if self.current_step >= self.max_steps:
+                self.done = True
+                reward_value += 1.0
 
-        self.current_obs = Observation(
-            task_type="code_review",
-            data={"code": self.code},
-            current_step=self.current_step,
-            max_steps=self.max_steps
-        )
+            self.current_obs = Observation(
+                task_type="code_review",
+                data={"code": self.code},
+                current_step=self.current_step,
+                max_steps=self.max_steps
+            )
 
-        return self.current_obs, reward_value, self.done, {"error": None}
+            return self.current_obs, float(reward_value), self.done, {"error": error}
+        except Exception as exc:
+            if self.current_obs is None:
+                self.reset()
+            return self.current_obs, 0.0, False, {"error": str(exc)}
 
     def state(self):
         return {
