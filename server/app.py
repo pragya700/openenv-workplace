@@ -32,29 +32,31 @@ def get_env(task: str):
     return ENVS[task]
 
 
-def to_plain_dict(value: Any) -> dict[str, Any]:
-    if hasattr(value, "model_dump"):
-        value = value.model_dump()
-    elif hasattr(value, "dict"):
-        value = value.dict()
+def observation_to_json(observation: Any, env: Any, task: str) -> dict[str, Any]:
+    if hasattr(observation, "model_dump"):
+        observation_dict = observation.model_dump()
+    elif hasattr(observation, "dict"):
+        observation_dict = observation.dict()
+    elif isinstance(observation, dict):
+        observation_dict = observation
+    else:
+        observation_dict = {}
 
-    if not isinstance(value, dict):
-        return {
-            "task_type": "",
-            "data": {},
-            "current_step": 0,
-            "max_steps": 0,
-        }
-
-    data = value.get("data", {})
+    data = getattr(observation, "data", None)
     if data is None:
-        data = {}
+        data = observation_dict.get("data")
+    if data is None:
+        data = observation_dict
+    if not isinstance(data, dict):
+        data = {"value": data}
+
+    task_type = getattr(observation, "task_type", None) or observation_dict.get("task_type") or task
 
     return {
-        "task_type": str(value.get("task_type", "")),
-        "data": data if isinstance(data, dict) else {"value": data},
-        "current_step": int(value.get("current_step", 0)),
-        "max_steps": int(value.get("max_steps", 0)),
+        "task_type": str(task_type),
+        "data": data,
+        "current_step": int(getattr(env, "current_step", observation_dict.get("current_step", 0))),
+        "max_steps": int(getattr(env, "max_steps", observation_dict.get("max_steps", 0))),
     }
 
 
@@ -118,7 +120,7 @@ def reset(task: str):
             return {"error": f"unknown task: {task}"}
 
         observation = env.reset()
-        return to_plain_dict(observation)
+        return observation_to_json(observation, env, task)
     except Exception as exc:
         return {"error": str(exc)}
 
@@ -141,7 +143,7 @@ def step(task: str, action: Any = Body(...)):
         action = normalize_action(task, action, env)
         observation, reward, done, info = env.step(action)
         return {
-            "observation": to_plain_dict(observation),
+            "observation": observation_to_json(observation, env, task),
             "reward": float(reward),
             "done": bool(done),
             "info": info if isinstance(info, dict) else {"error": str(info)},
